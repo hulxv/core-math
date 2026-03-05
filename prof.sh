@@ -22,7 +22,7 @@ fi
 
 CFLAGS="$CFLAGS -ggdb"
 
-export LIBM="$HOME/experiment/llvm-project/build/projects/libc/lib/libllvmlibc.a"
+export LIBM="$HOME/dev/contrib/llvm/llvm-project/build/projects/libc/lib/libllvmlibc.a"
 
 # COMMON_PERF_ARGS=(--file "$RANDOMS_FILE" --count 10000 --libc --latency)
 COMMON_PERF_ARGS=(--file "$RANDOMS_FILE" --count 100000 --libc )

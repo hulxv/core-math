@@ -20,7 +20,7 @@ fi
 while [ -n "$1" ]; do
   case "$1" in
     --llvm )
-      LIBM="${HOME_PATH}/llvm-project/build/projects/libc/lib/libllvmlibc.a";
+      LIBM="${HOME_PATH}/dev/contrib/llvm/llvm-project/build/projects/libc/lib/libllvmlibc.a";
       flag="--llvm --skip_system_libc --skip_core_math";
       shift ;;
     --musl )

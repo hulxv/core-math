@@ -56,8 +56,8 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 DIR="$TMP_DIR/toto/$(basename "$ORIG_DIR")"
 
 export CORE_MATH_CHECK_STD=true
-# export LIBM="$HOME/experiment/llvm-project/build/projects/libc/lib/libllvmlibc.a"
-export LIBM="$HOME/experiment/llvm/llvm-project/build/projects/libc/lib/libllvmlibc.a"
+# export LIBM="$HOME/dev/contrib/llvm/llvm-project/build/projects/libc/lib/libllvmlibc.a"
+export LIBM="$HOME/dev/contrib/llvm/llvm-project/build/projects/libc/lib/libllvmlibc.a"
 
 mkdir "$TMP_DIR/toto"
 cp -a "$ORIG_DIR" "$ORIG_DIR/../support" "$TMP_DIR/toto"

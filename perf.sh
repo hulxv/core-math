@@ -132,12 +132,13 @@ while [ -n "$1" ]; do
         --latency ) LATENCY_MODE=TRUE; PERF_ARGS="--latency"; shift ;;
         --rdtsc ) CORE_MATH_PERF_MODE="rdtsc"; shift ;;
         --perf ) CORE_MATH_PERF_MODE="perf"; shift ;;
-        --llvm ) export LIBM="${HOME_PATH}/llvm-project/build/projects/libc/lib/libllvmlibc.a"; shift ;;
-        --llvm2 ) export LIBM="${HOME_PATH}/llvm/llvm-project/build/projects/libc/lib/libllvmlibc.a"; shift ;;
+        --llvm ) export LIBM="${HOME_PATH}/dev/contrib/llvm/llvm-project/build/projects/libc/lib/libllvmlibc.a"; shift ;;
+        --llvm2 ) export LIBM="${HOME_PATH}/dev/contrib/llvm/llvm-project/build/projects/libc/lib/libllvmlibc.a"; shift ;;
         --musl ) export CC="musl-gcc"; shift ;;
         --simple_stat ) CORE_MATH_SIMPLE_STAT=TRUE; shift ;;
         --quiet ) CORE_MATH_QUET=TRUE; shift ;;
         --fast ) N=10000; shift ;;
+        --flamegraph ) FLAMEGRAPH_MODE=TRUE; shift ;;
         * ) break ;;
     esac
 done
@@ -168,6 +169,11 @@ if [ "$CFLAGS" == "" ]; then
    fi
 fi
 CFLAGS="$CFLAGS $EXTRA_CFLAGS"
+
+if [ -n "$FLAMEGRAPH_MODE" ]; then
+    CFLAGS="$CFLAGS -fno-omit-frame-pointer -g"
+fi
+
 export CFLAGS ROUNDING_MATH
 
 if [ -n "$LIBM" ]; then
@@ -205,6 +211,22 @@ if [ "$CORE_MATH_PERF_MODE" = rdtsc ]; then
     PERF_ARGS="${PERF_ARGS} --rdtsc"
 fi
 
+proc_flamegraph () {
+    local svg="${FLAMEGRAPH_SVG:-$(pwd)/flamegraph_${f}.svg}"
+    if [ -z "$CORE_MATH_QUIET" ]; then
+        echo "Recording perf data for flamegraph..."
+    fi
+    perf record -F 99 -g -o perf.data -- \
+        $CORE_MATH_LAUNCHER ./perf $PERF_ARGS
+    perf script -i perf.data \
+        | stackcollapse-perf.pl \
+        | flamegraph.pl --width 6400 -height 24 --fontsize 10 > "$svg"
+    rm -f perf.data
+    if [ -z "$CORE_MATH_QUIET" ]; then
+        echo "Flamegraph written to $svg"
+    fi
+}
+
 if [ -z "$SKIP_CORE_MATH" ]; then
     if [ -z "$CORE_MATH_QUIET" ]; then
       if [ -z "$LATENCY_MODE" ]; then
@@ -213,7 +235,9 @@ if [ -z "$SKIP_CORE_MATH" ]; then
         echo "-- CORE-MATH latency --"
       fi
     fi
-    if [ "$CORE_MATH_PERF_MODE" = perf ]; then
+    if [ -n "$FLAMEGRAPH_MODE" ]; then
+        proc_flamegraph
+    elif [ "$CORE_MATH_PERF_MODE" = perf ]; then
         proc_perf
     elif [ "$CORE_MATH_PERF_MODE" = rdtsc ]; then
         proc_rdtsc
@@ -266,9 +290,10 @@ if [ -n "$BACKUP_LIBM" ]; then
                 echo "-- LIBC latency --"
             fi
         fi
-        if [ "$CORE_MATH_PERF_MODE" = perf ]; then
+        if [ -n "$FLAMEGRAPH_MODE" ]; then
+            proc_flamegraph
+        elif [ "$CORE_MATH_PERF_MODE" = perf ]; then
             proc_perf
-
         elif [ "$CORE_MATH_PERF_MODE" = rdtsc ]; then
             proc_rdtsc
         fi
